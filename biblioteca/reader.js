@@ -29,7 +29,7 @@ export function createReader(db, root) {
    const images=urls.map((u,i)=>{const img=el('img');img.src=u;img.alt='Página '+selected[i];img.style.cssText='min-width:0;width:'+ (selected.length===2?'calc(50% - 2px)':'100%') +';max-width:100%;max-height:78vh;object-fit:contain;flex:0 1 auto';return img});
    const watermark=el('div','Lectura personal · '+email);watermark.setAttribute('aria-hidden','true');watermark.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;color:rgba(70,70,70,.28);font:600 clamp(12px,2vw,22px) sans-serif;overflow-wrap:anywhere;text-align:center;transform:rotate(-18deg)';spread.style.position='relative';spread.replaceChildren(...images,watermark);if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof spread.animate==='function')spread.animate([{opacity:0.55,transform:'perspective(1200px) rotateY(-4deg)'},{opacity:1,transform:'perspective(1200px) rotateY(0deg)'}],{duration:220,easing:'ease-out'});current=n;jump.value=String(n);status.textContent='Página '+selected.join('–')+' de '+pages.length;save();
   }catch{if(g===epoch){release();status.textContent='No se pudo cargar la página. Verificá tu acceso.'}}
-  finally{if(g===epoch){busy=false;prev.disabled=current<=1;next.disabled=current>=pages.length;go.disabled=false}}
+  finally{if(g===epoch){busy=false;prev.disabled=current<=1;next.disabled=current+visible(current).length>pages.length;go.disabled=false}}
  }
  async function open(id,session){
   close();if(!session?.user?.id)throw Error('Authentication required');
@@ -37,7 +37,7 @@ export function createReader(db, root) {
   try{const data=await transport.manifest(id);if(g!==epoch)return;pages=data;jump.max=String(pages.length);mark.textContent='Lectura personal · '+email;let n=1;try{n=Number(localStorage.getItem(key()))||1}catch{};await show(Math.max(1,Math.min(pages.length,Math.trunc(n))))}catch(e){if(g===epoch)close();throw e}
  }
  prev.onclick=()=>show(media.matches?Math.max(1,current-1):current===pages.length&&current>2?Math.max(1,2*Math.floor((current-1)/2)):Math.max(1,current-2));
- next.onclick=()=>show(Math.min(pages.length,current+visible(current).length));
+ next.onclick=()=>{const n=current+visible(current).length;if(n<=pages.length)void show(n)};
  // Keyboard navigation, without intercepting form controls or modified shortcuts.
  const keyboard=e=>{if(!book||busy||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target?.closest?.('input,textarea,select,button,[contenteditable]'))return;if(e.key==='ArrowLeft'&&!prev.disabled){e.preventDefault();prev.click()}else if(e.key==='ArrowRight'&&!next.disabled){e.preventDefault();next.click()}};
  root.addEventListener('keydown',keyboard);spread.tabIndex=0;spread.setAttribute('aria-label','Páginas del libro');
