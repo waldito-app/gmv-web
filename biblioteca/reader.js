@@ -36,7 +36,7 @@ export function createReader(db, root) {
   const g=epoch;book={id,userId:session.user.id};email=session.user.email||session.user.id;
   try{const data=await transport.manifest(id);if(g!==epoch)return;pages=data;jump.max=String(pages.length);mark.textContent='Lectura personal · '+email;let n=1;try{n=Number(localStorage.getItem(key()))||1}catch{};await show(Math.max(1,Math.min(pages.length,Math.trunc(n))))}catch(e){if(g===epoch)close();throw e}
  }
- prev.onclick=()=>show(media.matches?Math.max(1,current-1):current===pages.length&&current>2?Math.max(1,2*Math.floor((current-1)/2)):Math.max(1,current-2));
+ prev.onclick=()=>show(media.matches?Math.max(1,current-1):Math.max(1,2*Math.floor((current-1)/2)));
  next.onclick=()=>{const n=current+visible(current).length;if(n<=pages.length)void show(n)};
  // Keyboard navigation, without intercepting form controls or modified shortcuts.
  const keyboard=e=>{if(!book||busy||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target?.closest?.('input,textarea,select,button,[contenteditable]'))return;if(e.key==='ArrowLeft'&&!prev.disabled){e.preventDefault();prev.click()}else if(e.key==='ArrowRight'&&!next.disabled){e.preventDefault();next.click()}};
