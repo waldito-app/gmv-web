@@ -44,7 +44,7 @@ export function createReader(db, root) {
  go.onclick=()=>show(Number(jump.value));
  retry.onclick=()=>{if(!busy&&failedPage!==null)void show(failedPage)};
  jump.addEventListener('keydown',e=>{if(e.key==='Enter'&&!busy&&!go.disabled){e.preventDefault();go.click()}});
- const resize=()=>{if(book&&pages.length)void show(current)};
+ const resize=()=>{if(book&&pages.length)void show(failedPage??current)};
  media.addEventListener('change',resize);
  const {data:{subscription}}=db.auth.onAuthStateChange((_event,session)=>{if(book&&session?.user?.id!==book.userId)close()});
  close();
