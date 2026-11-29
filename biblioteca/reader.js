@@ -9,16 +9,16 @@ export function createReader(db, root) {
  const prev=el('button','Anterior'), next=el('button','Siguiente'), jump=el('input'), go=el('button','Ir'), retry=el('button','Reintentar'), status=el('p'), spread=el('div'), mark=el('p');
  jump.type='number';jump.min='1';jump.setAttribute('aria-label','Número de página');
  status.setAttribute('role','status');spread.style.cssText='display:flex;justify-content:center;gap:4px;align-items:flex-start';
- root.replaceChildren(prev,next,jump,go,retry,status,spread,mark);retry.hidden=true;let failedPage=null;
+ root.replaceChildren(prev,next,jump,go,retry,status,spread,mark);retry.hidden=true;let failedPage=null, pendingPage=null;
  function key(){return 'gmv:bookmark:'+book.userId+':'+book.id}
  function save(){try{localStorage.setItem(key(),String(current))}catch{}}
  function release(){for(const u of urls)transport.release(u);urls=[];spread.replaceChildren()}
- function close(){failedPage=null;retry.hidden=true;epoch++;transport.clear();release();book=null;pages=[];email='';mark.textContent='';status.textContent='';busy=false;current=1;prev.disabled=next.disabled=go.disabled=true}
+ function close(){pendingPage=null;failedPage=null;retry.hidden=true;epoch++;transport.clear();release();book=null;pages=[];email='';mark.textContent='';status.textContent='';busy=false;current=1;prev.disabled=next.disabled=go.disabled=true}
  function visible(n){return media.matches||n===1||n===pages.length?[n]:[n,...(n+1<pages.length?[n+1]:[])]}
  async function show(n){
   if(!book||!Number.isInteger(n)||n<1||n>pages.length)return;
   if(!media.matches&&n>1&&n<pages.length)n-=n%2;
-  failedPage=null;retry.hidden=true;const g=++epoch;transport.clear();release();busy=true;prev.disabled=next.disabled=go.disabled=true;status.textContent='Cargando páginas…';
+  pendingPage=n;failedPage=null;retry.hidden=true;const g=++epoch;transport.clear();release();busy=true;prev.disabled=next.disabled=go.disabled=true;status.textContent='Cargando páginas…';
   const selected=visible(n), id=book.id;
   try{
    const results=await Promise.allSettled(selected.map(p=>transport.page(id,p)));
@@ -29,7 +29,7 @@ export function createReader(db, root) {
    const images=urls.map((u,i)=>{const img=el('img');img.src=u;img.alt='Página '+selected[i];img.style.cssText='min-width:0;width:'+ (selected.length===2?'calc(50% - 2px)':'100%') +';max-width:100%;max-height:78vh;object-fit:contain;flex:0 1 auto';return img});
    const watermark=el('div','Lectura personal · '+email);watermark.setAttribute('aria-hidden','true');watermark.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;color:rgba(70,70,70,.28);font:600 clamp(12px,2vw,22px) sans-serif;overflow-wrap:anywhere;text-align:center;transform:rotate(-18deg)';spread.style.position='relative';spread.replaceChildren(...images,watermark);if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof spread.animate==='function')spread.animate([{opacity:0.55,transform:'perspective(1200px) rotateY(-4deg)'},{opacity:1,transform:'perspective(1200px) rotateY(0deg)'}],{duration:220,easing:'ease-out'});current=n;jump.value=String(n);status.textContent='Página '+selected.join('–')+' de '+pages.length;save();
   }catch{if(g===epoch){release();failedPage=n;retry.hidden=false;status.textContent='No se pudo cargar la página. Verificá tu acceso o reintentá.'}}
-  finally{if(g===epoch){busy=false;prev.disabled=current<=1;next.disabled=current+visible(current).length>pages.length;go.disabled=false}}
+  finally{if(g===epoch){pendingPage=null;busy=false;prev.disabled=current<=1;next.disabled=current+visible(current).length>pages.length;go.disabled=false}}
  }
  async function open(id,session){
   close();if(!session?.user?.id)throw Error('Authentication required');
@@ -44,7 +44,7 @@ export function createReader(db, root) {
  go.onclick=()=>show(Number(jump.value));
  retry.onclick=()=>{if(!busy&&failedPage!==null)void show(failedPage)};
  jump.addEventListener('keydown',e=>{if(e.key==='Enter'&&!busy&&!go.disabled){e.preventDefault();go.click()}});
- const resize=()=>{if(book&&pages.length)void show(failedPage??current)};
+ const resize=()=>{if(book&&pages.length)void show(pendingPage??failedPage??current)};
  media.addEventListener('change',resize);
  const {data:{subscription}}=db.auth.onAuthStateChange((_event,session)=>{if(book&&session?.user?.id!==book.userId)close()});
  close();
