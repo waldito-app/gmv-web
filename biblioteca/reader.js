@@ -34,14 +34,15 @@ export function createReader(db, root) {
  async function open(id,session){
   close();if(!session?.user?.id)throw Error('Authentication required');
   const g=epoch;book={id,userId:session.user.id};email=session.user.email||session.user.id;
-  try{const data=await transport.manifest(id);if(g!==epoch)return;pages=data;jump.max=String(pages.length);mark.textContent='Lectura personal · '+email;let n=1;try{n=Number(localStorage.getItem(key()))||1}catch{};await show(Math.max(1,Math.min(pages.length,Math.trunc(n))))}catch(e){if(g===epoch)close();throw e}
+  try{const data=await transport.manifest(id);if(g!==epoch)return;pages=data;jump.setCustomValidity('');jump.max=String(pages.length);mark.textContent='Lectura personal · '+email;let n=1;try{n=Number(localStorage.getItem(key()))||1}catch{};await show(Math.max(1,Math.min(pages.length,Math.trunc(n))))}catch(e){if(g===epoch)close();throw e}
  }
  prev.onclick=()=>show(media.matches?Math.max(1,current-1):Math.max(1,2*Math.floor((current-1)/2)));
  next.onclick=()=>{const n=current+visible(current).length;if(n<=pages.length)void show(n)};
  // Keyboard navigation, without intercepting form controls or modified shortcuts.
  const keyboard=e=>{if(!book||busy||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target?.closest?.('input,textarea,select,button,[contenteditable]'))return;if(e.key==='ArrowLeft'&&!prev.disabled){e.preventDefault();prev.click()}else if(e.key==='ArrowRight'&&!next.disabled){e.preventDefault();next.click()}};
  root.addEventListener('keydown',keyboard);spread.tabIndex=0;spread.setAttribute('aria-label','Páginas del libro');
- go.onclick=()=>show(Number(jump.value));
+ go.onclick=()=>{if(!book||busy)return;const n=Number(jump.value);if(!Number.isInteger(n)||n<1||n>pages.length){jump.setCustomValidity('Ingresá una página entre 1 y '+pages.length+'.');jump.reportValidity();return}jump.setCustomValidity('');void show(n)};
+ jump.addEventListener('input',()=>jump.setCustomValidity(''));
  retry.onclick=()=>{if(!busy&&failedPage!==null)void show(failedPage)};
  jump.addEventListener('keydown',e=>{if(e.key==='Enter'&&!busy&&!go.disabled){e.preventDefault();go.click()}});
  const resize=()=>{if(book&&pages.length)void show(pendingPage??failedPage??current)};
