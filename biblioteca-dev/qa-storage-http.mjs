@@ -19,8 +19,19 @@ async function check(label, path, token, allowed, publicRoute=false) {
  if(token) headers.Authorization='Bearer '+token;
  const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(15000)});
  if(allowed) assert.equal(res.status,200,label);
- else assert.ok([400,401,403,404].includes(res.status),label+': unexpected '+res.status);
- if(res.body) await res.body.cancel();
+ else {
+  // Storage may wrap an authorization error in HTTP 400. Never accept
+  // an arbitrary bad request as proof of authorization.
+  if (res.status === 400) {
+   const body = await res.json();
+   const code = String(body.statusCode ?? '');
+   const error = String(body.error ?? '');
+   assert.ok(['401','403','404'].includes(code) ||
+     /^(Unauthorized|Forbidden|AccessDenied|Not Found|NoSuchKey)$/i.test(error),
+     label+': unclassified HTTP 400');
+  } else assert.ok([401,403,404].includes(res.status),label+': unexpected '+res.status);
+ }
+ if(res.body && !res.bodyUsed) await res.body.cancel();
  console.log('PASS '+label);
 }
 await check('entitled private page',e.QA_PRIVATE_OBJECT,e.QA_ENTITLED_JWT,true);
@@ -31,4 +42,6 @@ await check('unrelated public resource',e.QA_PUBLIC_OBJECT,null,true,true);
 await check('original PDF public route',e.QA_ORIGINAL_PDF_OBJECT,null,false,true);
 await check('original PDF reader route',e.QA_ORIGINAL_PDF_OBJECT,e.QA_ENTITLED_JWT,false);
 // Original PDF path must be a known existing fixture, not a guessed path.
+// Verify its existence independently in the isolated administrator console.
+// A 404 alone cannot distinguish a missing fixture from a hidden object.
 // These checks do not establish security of signed URLs or application endpoints.
