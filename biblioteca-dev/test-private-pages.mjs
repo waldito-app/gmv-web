@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const source=await readFile(new URL('../biblioteca/private-pages.js',import.meta.url),'utf8');
 const {privatePages}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const id='12345678-1234-1234-1234-123456789abc';
-const webp=()=>new Blob([Buffer.from('524946460400000057454250','hex')],{type:'image/webp'});
+const webp=()=>new Blob([Buffer.from('52494646220000005745425056503820160000003001009d012a010001000eC0fe25a4000370000000','hex')],{type:'image/webp'});
 function mock(download=async()=>({data:webp()}),rpc=async()=>({data:[{ordinal:1,width_px:100,height_px:200}]})){
  return {rpc,storage:{from(bucket){assert.equal(bucket,'gmv-private-pages');return {download}}}};
 }
