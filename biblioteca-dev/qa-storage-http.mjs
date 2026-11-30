@@ -18,7 +18,18 @@ async function check(label, path, token, allowed, publicRoute=false) {
  const headers={apikey:e.QA_ANON_KEY};
  if(token) headers.Authorization='Bearer '+token;
  const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(15000)});
- if(allowed) assert.equal(res.status,200,label);
+ if(allowed) {
+  assert.equal(res.status,200,label);
+  if(path === e.QA_PRIVATE_OBJECT) {
+   const mime=(res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+   assert.ok(['image/jpeg','image/png','image/webp'].includes(mime),label+': unexpected image MIME '+mime);
+   const bytes=Buffer.from(await res.arrayBuffer());
+   const valid = mime==='image/jpeg' ? bytes.length>3 && bytes.subarray(0,3).equals(Buffer.from([255,216,255])) :
+     mime==='image/png' ? bytes.length>8 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])) :
+     bytes.length>12 && bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WEBP';
+   assert.ok(valid,label+': invalid image signature');
+  }
+ }
  else {
   // Storage may wrap an authorization error in HTTP 400. Never accept
   // an arbitrary bad request as proof of authorization.
