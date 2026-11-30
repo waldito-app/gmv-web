@@ -32,7 +32,15 @@ export function privatePages(db) {
     const header = new Uint8Array(await data.slice(0,12).arrayBuffer());
     if (g !== epoch) throw Error('Reader closed');
     if (String.fromCharCode(...header.slice(0,4))!=='RIFF' || String.fromCharCode(...header.slice(8,12))!=='WEBP') throw Error('Invalid page format');
-    const url = URL.createObjectURL(new Blob([data],{type:'image/webp'}));
+    const image = new Blob([data],{type:'image/webp'});
+    if (typeof createImageBitmap === 'function') {
+      let bitmap;
+      try { bitmap = await createImageBitmap(image); }
+      catch { throw Error('Invalid page image'); }
+      finally { bitmap?.close(); }
+    }
+    if (g !== epoch) throw Error('Reader closed');
+    const url = URL.createObjectURL(image);
     urls.add(url);
     return url;
   }
