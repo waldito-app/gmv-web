@@ -1,0 +1,44 @@
+// Offline regression tests; no Supabase credentials or network.
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+const source=await readFile(new URL('../biblioteca/private-pages.js',import.meta.url),'utf8');
+const {privatePages}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const id='12345678-1234-1234-1234-123456789abc';
+const webp=()=>new Blob([Buffer.from('524946460400000057454250','hex')],{type:'image/webp'});
+function mock(download=async()=>({data:webp()}),rpc=async()=>({data:[{ordinal:1,width_px:100,height_px:200}]})){
+ return {rpc,storage:{from(bucket){assert.equal(bucket,'gmv-private-pages');return {download}}}};
+}
+test('invalid identifiers and ordinals never reach storage',async()=>{
+ const t=privatePages(mock(async()=>assert.fail('unexpected download')));
+ await assert.rejects(t.page('../secret',1));
+ for(const n of [0,-1,1.5,Infinity])await assert.rejects(t.page(id,n));
+});
+test('manifest rejects missing or noncontiguous pages',async()=>{
+ for(const data of [[],[{ordinal:2,width_px:100,height_px:200}],[{ordinal:1,width_px:0,height_px:200}]]){
+  await assert.rejects(privatePages(mock(undefined,async()=>({data}))).manifest(id));
+ }
+});
+test('denial and invalid binary cannot become object URLs',async()=>{
+ for(const result of [{error:{message:'denied'}},{data:new Blob(['<html>error</html>'])}]){
+  await assert.rejects(privatePages(mock(async()=>result)).page(id,1));
+ }
+});
+test('clear invalidates in-flight download',async()=>{
+ let resolve;
+ const t=privatePages(mock(()=>new Promise(r=>{resolve=r})));
+ const pending=t.page(id,1);t.clear();resolve({data:webp()});
+ await assert.rejects(pending,/Reader closed/);
+});
+test('clear invalidates in-flight manifest',async()=>{
+ let resolve;
+ const t=privatePages(mock(undefined,()=>new Promise(r=>{resolve=r})));
+ const pending=t.manifest(id);t.clear();resolve({data:[{ordinal:1,width_px:100,height_px:200}]});
+ await assert.rejects(pending,/Reader closed/);
+});
+test('authorized page uses expected path and releases local URL',async()=>{
+ const t=privatePages(mock(async path=>{assert.equal(path,id+'/1.webp');return {data:webp()}}));
+ const url=await t.page(id,1);
+ assert.match(url,/^blob:/);t.release(url);
+ await assert.rejects(fetch(url));
+});
