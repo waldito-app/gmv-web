@@ -42,3 +42,32 @@ test('authorized page uses expected path and releases local URL',async()=>{
  assert.match(url,/^blob:/);t.release(url);
  await assert.rejects(fetch(url));
 });
+
+test('decoder rejection prevents exposure of malformed images',async()=>{
+ const original=globalThis.createImageBitmap;
+ try {
+  globalThis.createImageBitmap=async()=>{throw Error('decode failed')};
+  await assert.rejects(privatePages(mock()).page(id,1),/Invalid page image/);
+ } finally {
+  if(original===undefined)delete globalThis.createImageBitmap;
+  else globalThis.createImageBitmap=original;
+ }
+});
+test('closing reader during decoding rejects page and closes bitmap',async()=>{
+ const original=globalThis.createImageBitmap;
+ let finish, started, closed=false;
+ const ready=new Promise(r=>{started=r});
+ try {
+  globalThis.createImageBitmap=()=>new Promise(r=>{finish=r;started()});
+  const t=privatePages(mock());
+  const pending=t.page(id,1);
+  await ready;
+  t.clear();
+  finish({close(){closed=true}});
+  await assert.rejects(pending,/Reader closed/);
+  assert.equal(closed,true);
+ } finally {
+  if(original===undefined)delete globalThis.createImageBitmap;
+  else globalThis.createImageBitmap=original;
+ }
+});
