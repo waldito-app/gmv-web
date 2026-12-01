@@ -14,7 +14,10 @@ def verify(directory, book_id, expected_pages):
     book = str(uuid.UUID(book_id))
     if expected_pages < 1:
         raise ValueError("Expected page count must be positive")
-    rows = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest = root / "manifest.json"
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError("Invalid manifest file")
+    rows = json.loads(manifest.read_text(encoding="utf-8"))
     if not isinstance(rows, list) or len(rows) != expected_pages:
         raise ValueError("Unexpected manifest length")
     expected = {f"{i}.webp" for i in range(1, expected_pages + 1)}
