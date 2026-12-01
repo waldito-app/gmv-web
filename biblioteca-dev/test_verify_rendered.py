@@ -70,5 +70,20 @@ class VerifyRenderedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.root, BOOK, 2)
 
+    def test_symlink_manifest(self):
+        manifest = self.root / "manifest.json"
+        target = self.root / "external.json"
+        manifest.rename(target)
+        manifest.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "Invalid manifest file"):
+            verify(self.root, BOOK, 2)
+
+    def test_directory_manifest(self):
+        manifest = self.root / "manifest.json"
+        manifest.unlink()
+        manifest.mkdir()
+        with self.assertRaisesRegex(ValueError, "Invalid manifest file"):
+            verify(self.root, BOOK, 2)
+
 if __name__ == "__main__":
     unittest.main()
