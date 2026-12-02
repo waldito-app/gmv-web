@@ -8,7 +8,7 @@ export function createReader(db, root) {
  const el=(tag,label)=>{const n=document.createElement(tag);if(label)n.textContent=label;return n};
  const prev=el('button','Anterior'), next=el('button','Siguiente'), jump=el('input'), go=el('button','Ir'), retry=el('button','Reintentar'), status=el('p'), spread=el('div'), mark=el('p');
  jump.type='number';jump.min='1';jump.setAttribute('aria-label','Número de página');
- status.setAttribute('role','status');spread.style.cssText='display:flex;justify-content:center;gap:4px;align-items:flex-start';
+ status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.setAttribute('aria-atomic','true');spread.style.cssText='display:flex;justify-content:center;gap:4px;align-items:flex-start';
  root.replaceChildren(prev,next,jump,go,retry,status,spread,mark);retry.hidden=true;let failedPage=null, pendingPage=null;
  function key(){return 'gmv:bookmark:'+book.userId+':'+book.id}
  function save(){try{localStorage.setItem(key(),String(current))}catch{}}
@@ -34,13 +34,13 @@ export function createReader(db, root) {
  async function open(id,session){
   close();if(!session?.user?.id)throw Error('Authentication required');
   const g=epoch;book={id,userId:session.user.id};email=session.user.email||session.user.id;
-  try{const data=await transport.manifest(id);if(g!==epoch)return;pages=data;jump.setCustomValidity('');jump.max=String(pages.length);mark.textContent='Lectura personal · '+email;let n=1;try{const saved=Number(localStorage.getItem(key()));if(Number.isSafeInteger(saved)&&saved>=1&&saved<=pages.length)n=saved}catch{};await show(n)}catch(e){if(g===epoch)close();throw e}
+  try{const data=await transport.manifest(id);if(g!==epoch)return;pages=data;jump.setCustomValidity('');jump.max=String(pages.length);mark.textContent='Lectura personal · '+email;let n=1;try{const saved=Number(localStorage.getItem(key()));if(Number.isSafeInteger(saved)&&saved>=1&&saved<=pages.length)n=saved}catch{};await show(n);if(g+1===epoch&&book)spread.focus({preventScroll:true})}catch(e){if(g===epoch)close();throw e}
  }
  prev.onclick=()=>show(media.matches?Math.max(1,current-1):Math.max(1,2*Math.floor((current-1)/2)));
  next.onclick=()=>{const n=current+visible(current).length;if(n<=pages.length)void show(n)};
  // Keyboard navigation, without intercepting form controls or modified shortcuts.
  const keyboard=e=>{if(!book||busy||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target?.closest?.('input,textarea,select,button,[contenteditable]'))return;if(e.key==='ArrowLeft'&&!prev.disabled){e.preventDefault();prev.click()}else if(e.key==='ArrowRight'&&!next.disabled){e.preventDefault();next.click()}};
- root.addEventListener('keydown',keyboard);spread.tabIndex=0;spread.setAttribute('aria-label','Páginas del libro');
+ root.addEventListener('keydown',keyboard);spread.tabIndex=0;spread.setAttribute('aria-label','Páginas del libro. Usá las flechas izquierda y derecha para navegar.');
  go.onclick=()=>{if(!book||busy)return;const n=Number(jump.value);if(!Number.isInteger(n)||n<1||n>pages.length){jump.setCustomValidity('Ingresá una página entre 1 y '+pages.length+'.');jump.reportValidity();return}jump.setCustomValidity('');void show(n)};
  jump.addEventListener('input',()=>jump.setCustomValidity(''));
  retry.onclick=()=>{if(!busy&&failedPage!==null)void show(failedPage)};
