@@ -13,15 +13,15 @@ test('covers, desktop spreads, mobile, account change and cleanup',async()=>{
  globalThis.matchMedia=()=>media;
  const saved=new Map();
  globalThis.localStorage={setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)};
- const root=node('root');let auth,unsubscribed=false;const released=[];
- const db={transport:{clear(){},release(u){released.push(u)},async manifest(){return Array.from({length:6},(_,i)=>({ordinal:i+1}))},async page(_id,n){return 'page-'+n}},auth:{onAuthStateChange(fn){auth=fn;return {data:{subscription:{unsubscribe(){unsubscribed=true}}}}}}};
+ const root=node('root');let auth,unsubscribed=false;const released=[];let rejectPage=null;
+ const db={transport:{clear(){},release(u){released.push(u)},async manifest(){return Array.from({length:6},(_,i)=>({ordinal:i+1}))},async page(_id,n){if(n===rejectPage)throw Error('Denied');return 'page-'+n}},auth:{onAuthStateChange(fn){auth=fn;return {data:{subscription:{unsubscribe(){unsubscribed=true}}}}}}};
  const reader=createReader(db,root);
  const [prev,next,jump,go,retry,status,spread]=root.children;
  const settle=()=>new Promise(resolve=>setImmediate(resolve));
  const visible=()=>spread.children.filter(n=>n.tag==='img').map(n=>n.src);
  await reader.open('book',{user:{id:'A',email:'a@example.test'}});
  assert.deepEqual(visible(),['page-1']);
- next.onclick();await settle();assert.deepEqual(visible(),['page-2','page-3']);
+ rejectPage=3;next.onclick();await settle();assert.deepEqual(visible(),[]);assert.equal(retry.hidden,false);assert.equal(saved.get('gmv:bookmark:A:book'),'1');assert.ok(released.includes('page-2'));rejectPage=null;retry.onclick();await settle();assert.deepEqual(visible(),['page-2','page-3']);assert.equal(retry.hidden,true);
  next.onclick();await settle();assert.deepEqual(visible(),['page-4','page-5']);
  next.onclick();await settle();assert.deepEqual(visible(),['page-6']);assert.equal(next.disabled,true);
  prev.onclick();await settle();assert.deepEqual(visible(),['page-4','page-5']);
