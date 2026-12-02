@@ -28,6 +28,9 @@ export function createReader(db, root) {
    if(results.some(r=>r.status==='rejected')){loaded.forEach(transport.release);throw Error('Page unavailable')}
    urls=loaded;
    const images=urls.map((u,i)=>{const img=el('img');img.src=u;img.alt='Página '+selected[i];img.style.cssText='min-width:0;width:'+ (selected.length===2?'calc(50% - 2px)':'100%') +';max-width:100%;max-height:78vh;object-fit:contain;flex:0 1 auto';return img});
+   // Do not save a bookmark or announce success until the downloaded images decode.
+   await Promise.all(images.map(img=>img.decode()));
+   if(g!==epoch)return;
    const watermark=el('div','Lectura personal · '+email);watermark.setAttribute('aria-hidden','true');watermark.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;color:rgba(70,70,70,.28);font:600 clamp(12px,2vw,22px) sans-serif;overflow-wrap:anywhere;text-align:center;transform:rotate(-18deg)';spread.style.position='relative';spread.replaceChildren(...images,watermark);if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof spread.animate==='function')spread.animate([{opacity:0.55,transform:'perspective(1200px) rotateY(-4deg)'},{opacity:1,transform:'perspective(1200px) rotateY(0deg)'}],{duration:220,easing:'ease-out'});current=n;jump.value=String(n);status.textContent='Página '+selected.join('–')+' de '+pages.length;save();
   }catch{if(g===epoch){release();failedPage=n;retry.hidden=false;status.textContent='No se pudo cargar la página. Verificá tu acceso o reintentá.'}}
   finally{if(g===epoch){pendingPage=null;busy=false;prev.disabled=current<=1;next.disabled=current+visible(current).length>pages.length;go.disabled=jump.disabled=false}}
