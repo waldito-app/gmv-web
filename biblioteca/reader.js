@@ -17,8 +17,8 @@ export function createReader(db, root) {
  function visible(n){return media.matches||n===1||n===pages.length?[n]:[n,...(n+1<pages.length?[n+1]:[])]}
  async function show(n){
   if(!book||!Number.isInteger(n)||n<1||n>pages.length)return;
-  // Desktop spreads start on even pages, including an odd-numbered final page.
-  if(!media.matches&&n>1)n-=n%2;
+  // Covers are always individual; only interior desktop pages normalize to even spreads.
+  if(!media.matches&&n>1&&n<pages.length)n-=n%2;
   pendingPage=n;failedPage=null;retry.hidden=true;const g=++epoch;transport.clear();release();busy=true;prev.disabled=next.disabled=go.disabled=jump.disabled=true;status.textContent='Cargando páginas…';
   const selected=visible(n), id=book.id;
   try{
