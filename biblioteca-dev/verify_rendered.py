@@ -52,7 +52,9 @@ if __name__ == "__main__":
     p.add_argument("directory")
     p.add_argument("book_id")
     p.add_argument("expected_pages", type=int)
-    p.add_argument("--approved-evidence", type=Path, help="Trusted reference JSON stored separately from rendered pages")
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--approved-evidence", type=Path, help="Trusted reference JSON stored separately from rendered pages")
+    mode.add_argument("--generate-evidence", action="store_true", help="Generate candidate evidence for editorial review only; does not approve publication")
     a = p.parse_args()
     actual = verify(a.directory, a.book_id, a.expected_pages)
     if a.approved_evidence is not None:
