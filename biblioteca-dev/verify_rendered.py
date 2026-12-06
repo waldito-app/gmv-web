@@ -40,10 +40,24 @@ def verify(directory, book_id, expected_pages):
         evidence.append({"ordinal": i, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
     return {"book_id": book, "pages": expected_pages, "bytes": sum(x["bytes"] for x in evidence), "evidence": evidence}
 
+def compare_approved(actual, approved):
+    """Fail closed if any page or publication metadata differs from trusted evidence."""
+    if actual != approved:
+        raise ValueError("Rendered publication differs from approved evidence")
+    return actual
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory")
     p.add_argument("book_id")
     p.add_argument("expected_pages", type=int)
+    p.add_argument("--approved-evidence", type=Path, help="Trusted reference JSON stored separately from rendered pages")
     a = p.parse_args()
-    print(json.dumps(verify(a.directory, a.book_id, a.expected_pages), indent=2))
+    actual = verify(a.directory, a.book_id, a.expected_pages)
+    if a.approved_evidence is not None:
+        reference = a.approved_evidence.resolve(strict=True)
+        root = Path(a.directory).resolve(strict=True)
+        if root == reference or root in reference.parents:
+            raise ValueError("Approved evidence must be stored separately from rendered pages")
+        compare_approved(actual, json.loads(reference.read_text(encoding="utf-8")))
+    print(json.dumps(actual, indent=2))
