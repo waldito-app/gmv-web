@@ -17,7 +17,8 @@ def verify(directory, book_id, expected_pages):
     manifest = root / "manifest.json"
     if manifest.is_symlink() or not manifest.is_file():
         raise ValueError("Invalid manifest file")
-    rows = json.loads(manifest.read_text(encoding="utf-8"))
+    manifest_bytes = manifest.read_bytes()
+    rows = json.loads(manifest_bytes.decode("utf-8"))
     if not isinstance(rows, list) or len(rows) != expected_pages:
         raise ValueError("Unexpected manifest length")
     expected = {f"{i}.webp" for i in range(1, expected_pages + 1)}
@@ -38,7 +39,7 @@ def verify(directory, book_id, expected_pages):
             img.load()
         data = path.read_bytes()
         evidence.append({"ordinal": i, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
-    return {"book_id": book, "pages": expected_pages, "bytes": sum(x["bytes"] for x in evidence), "evidence": evidence}
+    return {"book_id": book, "pages": expected_pages, "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(), "bytes": sum(x["bytes"] for x in evidence), "evidence": evidence}
 
 def compare_approved(actual, approved):
     """Fail closed if any page or publication metadata differs from trusted evidence."""
