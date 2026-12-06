@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from verify_rendered import verify
+from verify_rendered import verify, compare_approved
 
 BOOK = "12345678-1234-4234-8234-123456789abc"
 
@@ -84,6 +84,22 @@ class VerifyRenderedTests(unittest.TestCase):
         manifest.mkdir()
         with self.assertRaisesRegex(ValueError, "Invalid manifest file"):
             verify(self.root, BOOK, 2)
+
+    def test_approved_unchanged(self):
+        approved = verify(self.root, BOOK, 2)
+        self.assertEqual(compare_approved(verify(self.root, BOOK, 2), approved), approved)
+
+    def test_approved_changed_page(self):
+        approved = verify(self.root, BOOK, 2)
+        Image.new("RGB", (20, 30), "black").save(self.folder / "1.webp", "WEBP")
+        with self.assertRaisesRegex(ValueError, "differs from approved evidence"):
+            compare_approved(verify(self.root, BOOK, 2), approved)
+
+    def test_approved_changed_manifest(self):
+        approved = verify(self.root, BOOK, 2)
+        (self.root / "manifest.json").write_text(json.dumps(self.rows, indent=2), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "differs from approved evidence"):
+            compare_approved(verify(self.root, BOOK, 2), approved)
 
 if __name__ == "__main__":
     unittest.main()
